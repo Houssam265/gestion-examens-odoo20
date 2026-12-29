@@ -1,0 +1,14 @@
+# Seuls le module et sa documentation font partie du dépôt.
+/*
+!/.gitignore
+!/README.md
+!/exam_management/
+
+__pycache__/
+*.py[cod]
+.env
+*.eml
+*.pdf
+*.docx
+*.mp4
+*.zip

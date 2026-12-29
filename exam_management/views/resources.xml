@@ -1,0 +1,147 @@
+<odoo>
+    <record id="room_list" model="ir.ui.view">
+        <field name="name">exam.room.list</field>
+        <field name="model">exam.room</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not available"><field name="code"/><field name="name"/><field name="kind" widget="badge"/><field name="capacity" sum="Total"/><field name="available" widget="boolean_toggle"/></list>
+        </field>
+    </record>
+    <record id="room_kanban" model="ir.ui.view">
+        <field name="name">exam.room.kanban</field>
+        <field name="model">exam.room</field>
+        <field name="arch" type="xml">
+            <kanban class="ex_rooms">
+                <field name="available"/>
+                <templates><t t-name="card">
+                    <div class="ex_room_top"><field name="code"/><span t-att-class="record.available.raw_value ? 'text-success' : 'text-danger'"><i data-icon="circle" title="État" class="oi me-1"/><t t-if="record.available.raw_value">Disponible</t><t t-else="">Indisponible</t></span></div>
+                    <h4><field name="name"/></h4>
+                    <div class="d-flex justify-content-between"><field name="kind"/><strong><i data-icon="groups" title="Places" class="oi me-1"/><field name="capacity"/> places</strong></div>
+                </t></templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="room_form" model="ir.ui.view">
+        <field name="name">exam.room.form</field>
+        <field name="model">exam.room</field>
+        <field name="arch" type="xml">
+            <form class="ex_form"><sheet>
+                <div class="ex_label"><i class="oi" data-icon="business"/> ESPACE D’EXAMEN</div>
+                <div class="oe_title"><h1><field name="name" placeholder="Nom de la salle"/></h1></div>
+                <group><group><field name="code"/><field name="kind"/></group><group><field name="capacity"/><field name="available" widget="boolean_toggle"/></group></group>
+                <notebook>
+                    <page string="Indisponibilités" name="absences">
+                        <field name="absence_ids">
+                            <list editable="bottom"><field name="day" required="1"/><field name="from_hour" widget="float_time" required="1"/><field name="last_day" required="1"/><field name="to_hour" widget="float_time" required="1"/><field name="reason"/></list>
+                        </field>
+                    </page>
+                    <page string="Historique des affectations" name="lines">
+                        <field name="line_ids" readonly="1"><list create="0" edit="0" delete="0"><field name="exam_id"/><field name="slot_id"/><field name="room_id"/><field name="seats"/><field name="staff_ids" widget="many2many_tags"/></list></field>
+                    </page>
+                </notebook>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="staff_list" model="ir.ui.view">
+        <field name="name">exam.staff.list</field>
+        <field name="model">exam.staff</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not enabled"><field name="code"/><field name="name"/><field name="email" widget="email"/><field name="department"/><field name="kind"/><field name="daily_limit"/><field name="enabled" widget="boolean_toggle"/></list>
+        </field>
+    </record>
+    <record id="staff_form" model="ir.ui.view">
+        <field name="name">exam.staff.form</field>
+        <field name="model">exam.staff</field>
+        <field name="arch" type="xml">
+            <form class="ex_form"><sheet>
+                <div class="ex_label"><i class="oi" data-icon="person"/> ÉQUIPE DE SURVEILLANCE</div>
+                <div class="oe_title"><h1><field name="name" placeholder="Nom et prénom"/></h1></div>
+                <group><group><field name="code"/><field name="email" widget="email"/><field name="user_id" options="{'no_create': True}"/><field name="enabled" widget="boolean_toggle"/></group>
+                    <group><field name="department"/><field name="kind"/><field name="daily_limit"/></group></group>
+                <notebook>
+                    <page string="Indisponibilités" name="absences">
+                        <field name="absence_ids">
+                            <list editable="bottom"><field name="day" required="1"/><field name="from_hour" widget="float_time" required="1"/><field name="last_day" required="1"/><field name="to_hour" widget="float_time" required="1"/><field name="reason"/></list>
+                        </field>
+                    </page>
+                    <page string="Historique des affectations" name="lines">
+                        <field name="line_ids" readonly="1"><list create="0" edit="0" delete="0"><field name="exam_id"/><field name="slot_id"/><field name="room_id"/><field name="seats"/><field name="staff_ids" widget="many2many_tags"/></list></field>
+                    </page>
+                </notebook>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="group_list" model="ir.ui.view">
+        <field name="name">exam.group.list</field>
+        <field name="model">exam.group</field>
+        <field name="arch" type="xml">
+            <list editable="bottom"><field name="code"/><field name="name"/><field name="size" sum="Étudiants"/></list>
+        </field>
+    </record>
+    <record id="subject_list" model="ir.ui.view">
+        <field name="name">exam.subject.list</field>
+        <field name="model">exam.subject</field>
+        <field name="arch" type="xml">
+            <list editable="bottom"><field name="code"/><field name="name"/></list>
+        </field>
+    </record>
+    <record id="slot_list" model="ir.ui.view">
+        <field name="name">exam.slot.list</field>
+        <field name="model">exam.slot</field>
+        <field name="arch" type="xml">
+            <list><field name="session_id" domain="[('state','=','draft')]" options="{'no_quick_create': True}"/><field name="day" required="1"/><field name="from_hour" widget="float_time" required="1"/><field name="to_hour" widget="float_time" required="1"/><field name="free_rooms" widget="many2many_tags"/><field name="free_staff" widget="many2many_tags"/></list>
+        </field>
+    </record>
+    <record id="slot_form" model="ir.ui.view">
+        <field name="name">exam.slot.form</field>
+        <field name="model">exam.slot</field>
+        <field name="arch" type="xml">
+            <form class="ex_form"><sheet><div class="ex_label">DISPONIBILITÉS PAR CRÉNEAU</div>
+                <group><field name="session_id" domain="[('state','=','draft')]" options="{'no_quick_create': True}"/><field name="day" required="1"/><field name="from_hour" widget="float_time" required="1"/><field name="to_hour" widget="float_time" required="1"/></group>
+                <group string="Ressources disponibles"><field name="free_rooms" widget="many2many_tags"/><field name="free_staff" widget="many2many_tags"/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="slot_search" model="ir.ui.view">
+        <field name="name">exam.slot.search</field>
+        <field name="model">exam.slot</field>
+        <field name="arch" type="xml">
+            <search><field name="session_id"/><field name="start"/><filter string="Période" name="period" date="start"/></search>
+        </field>
+    </record>
+    <record id="notice_search" model="ir.ui.view">
+        <field name="name">exam.notice.search</field>
+        <field name="model">exam.notice</field>
+        <field name="arch" type="xml">
+            <search><field name="name"/><field name="recipient"/><field name="email"/>
+                <filter name="changes" string="Mises à jour" domain="[('name','=like','Mise à jour%')]"/>
+                <separator/><filter name="period" string="Date" date="create_date"/>
+                <group><filter name="person" string="Destinataire" context="{'group_by':'recipient'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="notice_list" model="ir.ui.view">
+        <field name="name">exam.notice.list</field>
+        <field name="model">exam.notice</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0"><field name="create_date" string="Date"/><field name="name"/><field name="recipient"/><field name="email"/><field name="internal"/><field name="status" widget="badge" decoration-success="status == 'Envoyé'" decoration-danger="status == 'Échec'" decoration-info="status == 'Simulation'"/><button name="action_pdf" string="PDF" type="object" icon="download"/></list>
+        </field>
+    </record>
+    <record id="notice_form" model="ir.ui.view">
+        <field name="name">exam.notice.form</field>
+        <field name="model">exam.notice</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" class="ex_form"><header><button name="action_pdf" type="object" class="btn-primary" string="Télécharger le PDF"/></header><sheet>
+                <div class="ex_label">NOTIFICATION INDIVIDUELLE</div><h1><field name="name"/></h1>
+                <group><field name="recipient"/><field name="email"/><field name="status"/><field name="internal"/></group>
+                <div class="ex_message"><field name="content" widget="html"/></div>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="print_form" model="ir.ui.view">
+        <field name="name">exam.print.form</field>
+        <field name="model">exam.print</field>
+        <field name="arch" type="xml">
+            <form><group><field name="session_id" readonly="1" force_save="1"/><field name="staff_ids" invisible="1"/><field name="staff_id" domain="[('id', 'in', staff_ids)]" options="{'no_create': True}"/></group><footer><button name="action_pdf" type="object" string="Télécharger le PDF" class="btn-primary"/><button special="cancel" string="Fermer"/></footer></form>
+        </field>
+    </record>
+</odoo>

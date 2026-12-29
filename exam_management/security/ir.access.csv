@@ -1,0 +1,14 @@
+id,name,model_id,group_id/id,operation,domain
+exam_room_planner,Exam room,exam.room,exam_management.group_planner,crud,
+exam_staff_planner,Exam staff,exam.staff,exam_management.group_planner,crud,
+exam_absence_planner,Exam absence,exam.absence,exam_management.group_planner,crud,
+exam_group_planner,Exam group,exam.group,exam_management.group_planner,crud,
+exam_subject_planner,Exam subject,exam.subject,exam_management.group_planner,crud,
+exam_slot_planner,Exam slot,exam.slot,exam_management.group_planner,crud,
+exam_paper_planner,Exam paper,exam.paper,exam_management.group_planner,crud,
+exam_session_planner,Exam session,exam.session,exam_management.group_planner,crud,
+exam_line_planner,Exam line,exam.line,exam_management.group_planner,crud,
+exam_print_planner,Exam print,exam.print,exam_management.group_planner,crud,
+exam_event_planner,Exam event,exam.event,exam_management.group_planner,r,
+exam_notice_planner,Exam notice,exam.notice,exam_management.group_planner,r,
+exam_notice_self,Mes surveillances,exam.notice,base.group_user,r,"[('user_id', '=', user.id)]"

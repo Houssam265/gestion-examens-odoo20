@@ -1,0 +1,77 @@
+<odoo>
+    <record id="action_dashboard" model="ir.actions.client">
+        <field name="name">Vue d’ensemble</field>
+        <field name="tag">exam_management.dashboard</field>
+        <field name="path">examens</field>
+    </record>
+    <record id="action_session" model="ir.actions.act_window">
+        <field name="name">Sessions</field>
+        <field name="res_model">exam.session</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-session</field>
+    </record>
+    <record id="action_paper" model="ir.actions.act_window">
+        <field name="name">Épreuves</field>
+        <field name="res_model">exam.paper</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="path">examens-paper</field>
+    </record>
+    <record id="action_slot" model="ir.actions.act_window">
+        <field name="name">Disponibilités</field>
+        <field name="res_model">exam.slot</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-slot</field>
+    </record>
+    <record id="action_room" model="ir.actions.act_window">
+        <field name="name">Salles</field>
+        <field name="res_model">exam.room</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="path">examens-room</field>
+    </record>
+    <record id="action_staff" model="ir.actions.act_window">
+        <field name="name">Intervenants</field>
+        <field name="res_model">exam.staff</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-staff</field>
+    </record>
+    <record id="action_subject" model="ir.actions.act_window">
+        <field name="name">Matières</field>
+        <field name="res_model">exam.subject</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-subject</field>
+    </record>
+    <record id="action_group" model="ir.actions.act_window">
+        <field name="name">Groupes</field>
+        <field name="res_model">exam.group</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-group</field>
+    </record>
+    <record id="action_notice" model="ir.actions.act_window">
+        <field name="name">Journal de diffusion</field>
+        <field name="res_model">exam.notice</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-notice</field>
+    </record>
+    <record id="action_mine" model="ir.actions.act_window">
+        <field name="name">Mes surveillances</field>
+        <field name="res_model">exam.notice</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">examens-mine</field>
+        <field name="domain">[('user_id','=',uid)]</field>
+        <field name="help" type="html"><p class="o_view_nocontent_smiling_face">Vous n’avez pas encore de surveillance diffusée.</p></field>
+    </record>
+    <menuitem id="menu_root" name="Examens" sequence="2" web_icon="exam_management,static/description/icon.png"/>
+    <menuitem id="menu_dashboard" name="Vue d’ensemble" action="action_dashboard" parent="menu_root" groups="exam_management.group_planner" sequence="1"/>
+    <menuitem id="menu_planning" name="Planification" parent="menu_root" groups="exam_management.group_planner" sequence="2"/>
+    <menuitem id="menu_resources" name="Ressources" parent="menu_root" groups="exam_management.group_planner" sequence="3"/>
+    <menuitem id="menu_session" name="Sessions" parent="menu_planning" action="action_session" groups="exam_management.group_planner" sequence="4"/>
+    <menuitem id="menu_paper" name="Épreuves" parent="menu_planning" action="action_paper" groups="exam_management.group_planner" sequence="5"/>
+    <menuitem id="menu_slot" name="Disponibilités" parent="menu_planning" action="action_slot" groups="exam_management.group_planner" sequence="6"/>
+    <menuitem id="menu_room" name="Salles" parent="menu_resources" action="action_room" groups="exam_management.group_planner" sequence="7"/>
+    <menuitem id="menu_staff" name="Intervenants" parent="menu_resources" action="action_staff" groups="exam_management.group_planner" sequence="8"/>
+    <menuitem id="menu_subject" name="Matières" parent="menu_resources" action="action_subject" groups="exam_management.group_planner" sequence="9"/>
+    <menuitem id="menu_group" name="Groupes" parent="menu_resources" action="action_group" groups="exam_management.group_planner" sequence="10"/>
+    <menuitem id="menu_notice" name="Journal de diffusion" parent="menu_root" action="action_notice" groups="exam_management.group_planner" sequence="11"/>
+    <menuitem id="menu_mine" name="Mes surveillances" parent="menu_root" action="action_mine" groups="base.group_user" sequence="12"/>
+</odoo>
+

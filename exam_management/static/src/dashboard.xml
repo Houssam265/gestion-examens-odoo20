@@ -1,0 +1,97 @@
+<templates xml:space="preserve">
+    <t t-name="exam_management.Dashboard">
+        <div class="o_action ex_dashboard">
+            <div class="ex_wrap">
+                <t t-set="d" t-value="this.state.data"/>
+                <div class="ex_top">
+                    <div>
+                        <div class="ex_kicker">ENSA <span>/</span> GÉNIE INFORMATIQUE</div>
+                        <h1>Gestion des examens</h1>
+                    </div>
+                    <div class="ex_controls">
+                        <select t-if="d.id" aria-label="Session sélectionnée" t-on-change="(ev) => this.load(ev.target.value)">
+                            <option t-foreach="d.sessions" t-as="s" t-key="s.id" t-att-value="s.id" t-att-selected="d.id === s.id"><t t-out="s.name"/></option>
+                        </select>
+                        <button class="ex_primary" t-on-click="() => this.open('session')"><i class="oi" data-icon="add"/> Nouvelle session</button>
+                    </div>
+                </div>
+                <section class="ex_hero">
+                    <div class="ex_hero_content">
+                        <div class="ex_flags">
+                            <span><i class="oi" data-icon="circle"/><t t-out="d.state || 'Bienvenue'"/></span>
+                            <span t-if="d.simulation" class="ex_sim">Démonstration</span>
+                        </div>
+                        <h2 t-out="d.name || 'Préparez votre première session'"/>
+                        <p t-if="d.id"><i class="oi" data-icon="calendar_today"/> <t t-out="d.period"/></p>
+                        <p t-else="">Définissez les dates, les créneaux et les règles de surveillance.</p>
+                        <div t-if="d.id" class="ex_buttons">
+                            <button class="ex_white" t-on-click="() => this.open('session',d.id)">Gérer la session <i class="oi" data-icon="arrow_forward"/></button>
+                            <button class="ex_outline" t-on-click="() => this.calendar()"><i class="oi" data-icon="calendar_today"/> Calendrier</button>
+                            <a t-if="d.validated" t-att-href="'/exam/session/' + d.id + '/pdf'"><i class="oi" data-icon="download"/> PDF</a>
+                        </div>
+                    </div>
+                </section>
+                <t t-if="d.id">
+                    <div class="ex_metrics">
+                        <button t-foreach="this.metrics" t-as="m" t-key="m.model" t-on-click="() => this.list(m)">
+                            <span t-att-class="'ex_icon ' + m.tone"><i class="oi" t-att-data-icon="m.icon"/></span>
+                            <span><small t-out="m.name"/><b t-out="m.value"/></span>
+                            <i class="oi" data-icon="chevron_right"/>
+                        </button>
+                    </div>
+                    <div class="ex_grid">
+                        <section class="ex_panel">
+                            <div class="ex_section_head">
+                                <h3>Planning des épreuves</h3>
+                                <button t-if="!d.validated" class="ex_link" t-on-click="() => this.open('paper')"><i class="oi" data-icon="add"/> Épreuve</button>
+                            </div>
+                            <div class="ex_toolbar">
+                                <div class="ex_tabs">
+                                    <button t-att-class="this.state.filter === 'all' ? 'selected' : ''" t-on-click="() => this.state.filter = 'all'">Toutes <t t-out="d.total"/></button>
+                                    <button t-att-class="this.state.filter === 'pending' ? 'selected' : ''" t-on-click="() => this.state.filter = 'pending'">À compléter <t t-out="d.total - d.ready"/></button>
+                                </div>
+                                <label class="ex_search"><i class="oi" data-icon="search"/><input placeholder="Matière, salle, personne…" aria-label="Rechercher dans la session" t-att-value="this.state.query" t-on-input="(ev) => this.state.query = ev.target.value"/></label>
+                            </div>
+                            <div class="ex_days" t-if="d.days.length">
+                                <button t-att-class="!this.state.day ? 'on' : ''" t-on-click="() => this.state.day = ''">Tous les jours</button>
+                                <button t-foreach="d.days" t-as="day" t-key="day" t-att-class="this.state.day === day ? 'on' : ''" t-on-click="() => this.state.day = day"><t t-out="day"/></button>
+                            </div>
+                            <div class="ex_scroll">
+                                <table>
+                                    <thead><tr><th>Date et horaire</th><th>Épreuve</th><th>Salles</th><th>État</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.rows" t-as="p" t-key="p.id" t-on-click="() => this.open('paper',p.id)">
+                                            <td><b t-out="p.day"/><small t-out="p.time"/></td>
+                                            <td><button class="ex_title" t-out="p.name"/><small><t t-out="p.groups"/> · <t t-out="p.size"/> étudiants</small></td>
+                                            <td t-out="p.rooms || '—'" t-att-title="p.staff"/>
+                                            <td><span t-att-title="p.check" t-att-class="p.ready ? 'ex_pill' : 'ex_pill pending'"><i class="oi" t-att-data-icon="p.ready ? 'check' : 'schedule'"/><t t-out="p.ready ? 'Prête' : 'À compléter'"/></span></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p t-if="!this.rows.length" class="ex_empty" t-out="this.state.filter === 'pending' and d.total === d.ready ? 'Toutes les épreuves sont prêtes.' : 'Aucune épreuve à afficher.'"/>
+                        </section>
+                        <aside>
+                            <section class="ex_panel ex_progress">
+                                <h3>Préparation</h3>
+                                <div><strong><t t-out="d.total ? Math.round(d.ready * 100 / d.total) : 0"/> %</strong><span><t t-out="d.ready"/> sur <t t-out="d.total"/> prêtes</span></div>
+                                <div class="ex_bar"><span t-att-style="'width:' + (d.total ? d.ready * 100 / d.total : 0) + '%'"/></div>
+                                <button class="ex_link" t-on-click="() => this.open('session',d.id)">Voir les affectations <i class="oi" data-icon="arrow_forward"/></button>
+                            </section>
+                            <section class="ex_panel ex_load">
+                                <h3>Répartition des surveillances</h3>
+                                <p><t t-out="d.duties"/> missions · <t t-out="this.hours(d.minutes)"/> cumulées</p>
+                                <button t-foreach="d.load" t-as="s" t-key="s.id" t-on-click="() => this.open('staff',s.id)">
+                                    <span class="ex_avatar" t-out="s.initials"/>
+                                    <span class="ex_person"><t t-out="s.name"/><span class="ex_bar"><span t-att-style="'width:' + s.percent + '%'"/></span></span>
+                                    <small class="ex_hours" t-out="this.hours(s.minutes)"/><b t-out="s.count"/>
+                                </button>
+                                <p t-if="!d.staff" class="ex_empty">Aucune affectation pour le moment.</p>
+                            </section>
+                        </aside>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

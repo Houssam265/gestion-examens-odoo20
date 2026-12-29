@@ -1,0 +1,180 @@
+<odoo>
+    <record id="paper_list" model="ir.ui.view">
+        <field name="name">exam.paper.list</field>
+        <field name="model">exam.paper</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="not ready">
+                <field name="session_id" optional="hide"/><field name="slot_id" string="Date et horaire"/><field name="name"/><field name="level"/><field name="group_ids" widget="many2many_tags"/><field name="size"/><field name="rooms"/><field name="people"/><field name="ready" string="OK" width="58px"/>
+                <field name="duration" widget="float_time" optional="hide"/><field name="semester" optional="hide"/><field name="program" optional="hide"/>
+                <field name="teacher_id" optional="hide"/><field name="state" widget="badge" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="paper_calendar" model="ir.ui.view">
+        <field name="name">exam.paper.calendar</field>
+        <field name="model">exam.paper</field>
+        <field name="arch" type="xml">
+            <calendar js_class="exam_calendar" string="Calendrier des examens" date_start="start" date_stop="end" color="level" mode="week" create="0" edit="0" delete="0" quick_create="0" event_limit="6">
+                <field name="campus_start" invisible="1"/><field name="campus_end" invisible="1"/><field name="name"/><field name="level"/><field name="rooms"/><field name="people"/><field name="size"/><field name="session_id" filters="1"/>
+            </calendar>
+        </field>
+    </record>
+    <record id="paper_search" model="ir.ui.view">
+        <field name="name">exam.paper.search</field>
+        <field name="model">exam.paper</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/><field name="session_id"/><field name="subject_id"/><field name="code"/>
+                <field name="semester"/><field name="level"/><field name="program"/><field name="group_ids"/>
+                <field name="teacher_id"/><field name="start"/><field name="slot_id"/>
+                <filter string="À compléter" name="pending" domain="[('ready','=',False)]"/>
+                <filter string="Prêtes" name="ready" domain="[('ready','=',True)]"/>
+                <separator/><filter string="Période" name="date" date="start"/>
+                <group>
+                    <filter string="Session" name="session" context="{'group_by':'session_id'}"/>
+                    <filter string="Jour" name="day" context="{'group_by':'start:day'}"/>
+                    <filter string="Filière" name="program" context="{'group_by':'program'}"/>
+                    <filter string="Niveau" name="level" context="{'group_by':'level'}"/>
+                    <filter string="Semestre" name="semester" context="{'group_by':'semester'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="paper_form" model="ir.ui.view">
+        <field name="name">exam.paper.form</field>
+        <field name="model">exam.paper</field>
+        <field name="arch" type="xml">
+            <form class="ex_form">
+                <sheet>
+                    <field name="state" invisible="1"/>
+                    <div class="ex_label"><i class="oi" data-icon="description"/> ÉPREUVE</div>
+                    <div class="oe_title"><h1><field name="name" placeholder="Intitulé de l’épreuve" readonly="state and state != 'draft'"/></h1></div>
+                    <group>
+                        <group string="Enseignement">
+                            <field name="subject_id" readonly="state and state != 'draft'" options="{'no_quick_create': True}"/>
+                            <field name="code"/><field name="program" readonly="state and state != 'draft'"/>
+                            <field name="level" readonly="state and state != 'draft'"/><field name="semester" readonly="state and state != 'draft'"/>
+                            <field name="teacher_id" readonly="state and state != 'draft'" options="{'no_quick_create': True}"/>
+                            <field name="kind" readonly="state and state != 'draft'"/>
+                        </group>
+                        <group string="Organisation">
+                            <field name="session_id" options="{'no_quick_create': True}" domain="[('state','=','draft')]" readonly="state and state != 'draft'"/>
+                            <field name="slot_id" domain="[('session_id','=',session_id)]" context="{'default_session_id':session_id}" readonly="not session_id or state != 'draft'" options="{'no_quick_create': True}" placeholder="Automatique si vide"/>
+                            <field name="duration" widget="float_time"/>
+                            <field name="group_ids" widget="many2many_tags" readonly="state and state != 'draft'" options="{'no_quick_create': True}"/>
+                            <field name="size"/><field name="required_kind" placeholder="Toutes les salles" readonly="state and state != 'draft'"/>
+                            <field name="assigned"/><field name="ready"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="allocations" string="Salles et surveillants">
+                            <div class="ex_pending" invisible="ready or not id"><field name="diagnostic"/></div>
+                            <p class="text-muted" invisible="slot_id">Choisissez un créneau ou lancez la planification depuis la session.</p>
+                            <field name="line_ids" readonly="not slot_id or state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="room_id" options="{'no_create': True}" domain="[('available','=',True)]"/>
+                                    <field name="capacity"/><field name="seats" sum="Total"/>
+                                    <field name="staff_ids" widget="many2many_tags" options="{'no_create': True}" domain="[('enabled','=',True)]"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="instructions" string="Consignes">
+                            <field name="instructions" readonly="state and state != 'draft'" placeholder="Informations transmises aux surveillants…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="session_list" model="ir.ui.view">
+        <field name="name">exam.session.list</field>
+        <field name="model">exam.session</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/><field name="date_from"/><field name="date_to"/><field name="simulation"/>
+                <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state in ('valid','published')"/>
+                <button name="action_calendar" type="object" string="Calendrier" icon="calendar_today"/>
+            </list>
+        </field>
+    </record>
+    <record id="session_form" model="ir.ui.view">
+        <field name="name">exam.session.form</field>
+        <field name="model">exam.session</field>
+        <field name="arch" type="xml">
+            <form class="ex_form">
+                <header>
+                    <button name="action_schedule" type="object" string="Proposer un planning" class="btn-primary" invisible="state != 'draft'" icon="add"/>
+                    <button name="action_review" type="object" string="Contrôler" icon="fact_check"/>
+                    <button name="action_validate" type="object" string="Valider" invisible="state != 'draft'" groups="exam_management.group_manager" icon="check"/>
+                    <button name="action_publish" type="object" string="Simuler la diffusion" class="btn-primary" invisible="state != 'valid' or not simulation" groups="exam_management.group_manager"/>
+                    <button name="action_publish" type="object" string="Diffuser" class="btn-primary" invisible="state != 'valid' or simulation" groups="exam_management.group_manager" confirm="Mettre en file les courriels individuels et notifier les comptes Odoo concernés ?"/>
+                    <button name="action_calendar" type="object" string="Calendrier" icon="calendar_today"/>
+                    <button name="action_pdf" type="object" string="PDF général" invisible="state == 'draft'" icon="picture_as_pdf"/>
+                    <button name="action_individual" type="object" string="PDF individuel" invisible="state == 'draft'" icon="person"/>
+                    <button name="action_reopen" type="object" string="Rouvrir" invisible="state == 'draft'" groups="exam_management.group_manager" confirm="Après correction, validez et diffusez à nouveau pour prévenir les personnes concernées."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="ex_label"><i class="oi" data-icon="calendar_today"/> SESSION D’EXAMENS</div>
+                    <div class="oe_title"><h1><field name="name" readonly="state != 'draft'" placeholder="Nom de la session"/></h1></div>
+                    <group>
+                        <group string="Période">
+                            <field name="date_from" readonly="state != 'draft'"/><field name="date_to" readonly="state != 'draft'"/>
+                            <field name="simulation" readonly="state != 'draft' or notice_ids" widget="boolean_toggle"/>
+                        </group>
+                        <group string="Règles de surveillance">
+                            <field name="minimum" readonly="state != 'draft'"/><field name="maximum" readonly="state != 'draft'"/><field name="rest" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <div class="ex_pending" invisible="not missing_count"><field name="missing_count" class="oe_inline"/> épreuve(s) à compléter. Cliquez sur « Contrôler » pour consulter le détail.</div>
+                    <div class="ex_summary" invisible="not summary"><i data-icon="info" title="Bilan" class="oi me-2"/><field name="summary" nolabel="1"/></div>
+                    <notebook>
+                        <page name="papers" string="Épreuves">
+                            <field name="paper_ids" context="{'default_session_id': id}" readonly="state != 'draft'">
+                                <list decoration-warning="not ready"><field name="slot_id" string="Date et horaire"/><field name="name"/><field name="level"/><field name="group_ids" widget="many2many_tags"/><field name="size"/><field name="rooms"/><field name="people"/><field name="ready" string="OK" width="58px"/></list>
+                            </field>
+                        </page>
+                        <page name="slots" string="Créneaux">
+                            <field name="slot_ids" readonly="state != 'draft'">
+                                <list editable="bottom"><field name="day" required="1"/><field name="from_hour" widget="float_time" required="1"/><field name="to_hour" widget="float_time" required="1"/></list>
+                            </field>
+                        </page>
+                        <page name="notifications" string="Diffusions">
+                            <field name="notice_ids" readonly="1">
+                                <list><field name="create_date" string="Date"/><field name="recipient"/><field name="name"/><field name="internal"/><field name="status" widget="badge"/><button name="action_pdf" type="object" icon="download" string="PDF"/></list>
+                            </field>
+                        </page>
+                        <page name="events" string="Historique"><field name="history_ids" readonly="1"><list><field name="create_date" string="Date"/><field name="actor_id"/><field name="name"/></list><form><sheet><h2><field name="name"/></h2><group><field name="actor_id"/><field name="create_date" string="Date"/></group><field name="details" nolabel="1"/></sheet></form></field></page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="review_form" model="ir.ui.view">
+        <field name="name">exam.session.review</field>
+        <field name="model">exam.session</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <form class="ex_form ex_review" create="0" edit="0" delete="0">
+                <div class="ex_label">VÉRIFICATION DES AFFECTATIONS</div>
+                <h2><field name="name"/></h2>
+                <div class="ex_checks">
+                    <div><field name="check_count"/> / <field name="total_count"/><span>Épreuves prêtes</span></div>
+                    <div><field name="room_count"/><span>Réservations de salle</span></div>
+                    <div><field name="duty_count"/><span>Surveillances</span></div>
+                </div>
+                <div class="ex_pending" invisible="total_count">Ajoutez une épreuve pour lancer la vérification.</div>
+                <div class="ex_pending" invisible="not missing_count">Corrigez les lignes signalées avant de valider.</div>
+                <div class="ex_summary" invisible="missing_count or not total_count">Toutes les épreuves sont complètes. Aucun conflit de salle, de groupe ou de surveillance.</div>
+                <field name="paper_ids" readonly="1">
+                    <list decoration-warning="not ready" default_order="ready asc, start asc">
+                        <field name="ready" column_invisible="1"/><field name="name"/><field name="rooms"/>
+                        <field name="size"/><field name="assigned"/>
+                        <field name="diagnostic" decoration-success="ready" decoration-warning="not ready"/>
+                    </list>
+                </field>
+                <footer><button special="cancel" string="Retour à la session" class="btn-primary"/></footer>
+            </form>
+        </field>
+    </record>
+</odoo>
