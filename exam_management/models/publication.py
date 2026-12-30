@@ -12,6 +12,37 @@ from odoo.exceptions import UserError
 from .resources import local
 
 
+def notice_style(rows, previous):
+    """Objet, titre et couleurs du bandeau selon la dernière diffusion individuelle."""
+    if not rows:
+        return "Annulation de surveillance", "Annulation de surveillance", "#b42331", "#fff1f2"
+    if previous and previous.rows:
+        return "Mise à jour", "Modification du planning", "#a54309", "#fff4e5"
+    if previous:
+        return "Nouvelle convocation", "Nouvelle convocation", "#1854a3", "#eff6ff"
+    return "Surveillances", "Convocation de surveillance", "#1854a3", "#eff6ff"
+
+
+def describe_changes(before, after):
+    """Détailler les changements sans associer arbitrairement deux épreuves."""
+    removed = [row for row in before if row not in after]
+    added = [row for row in after if row not in before]
+    if len(removed) == len(added) == 1 and removed[0][2] == added[0][2]:
+        old, new = removed[0], added[0]
+        details = []
+        for index, label in [(0, "Date"), (1, "Horaire"), (3, "Salle")]:
+            if old[index] != new[index]:
+                details.append(f"{label} · {old[index]} → {new[index]}")
+        if old[4] != new[4]:
+            details.append("Consignes modifiées")
+        return [f"{new[2]} · {new[0]}"] + details
+    return [
+        f"{label} · {title} · {day}, {time} · {room}"
+        for label, changes in [("Retrait", removed), ("Ajout", added)]
+        for day, time, title, room, _ in changes
+    ]
+
+
 def render_pdf(session, rows, person=None, simulation=False):
     for style in ['Regular', 'Bold']:
         font = 'Exam' + style
@@ -101,14 +132,14 @@ class Publication(models.Model):
                 continue
             if previous and not rows and not previous.rows:
                 continue
-            prefix = "Mise à jour" if previous else "Surveillances"
+            prefix = notice_style(rows, previous)[0]
             notice = self.env['exam.notice'].sudo().create({
                 'name': f"{prefix} · {self.name}", 'session_id': self.id, 'session_name': self.name,
                 'staff_id': person.id, 'recipient': person.name, 'user_id': person.user_id.id,
                 'email': person.email, 'rows': rows, 'simulation': self.simulation,
             })
             if not self.simulation:
-                notice._queue()
+                notice._queue(previous)
                 mail_ids.append(notice.mail_id.id)
             count += 1
         # Attendre la confirmation en base, sans attendre le traitement horaire.
@@ -180,16 +211,64 @@ class Notice(models.Model):
             n.status = "Simulation" if n.simulation else labels.get(n.mail_id.state, "Indisponible")
 
     def _content(self):
-        for n in self:
-            body = Markup('<p>Bonjour %s,</p><p>Voici votre planning pour <b>%s</b> (heure de Casablanca).</p>') % (n.recipient, n.session_name)
-            for day, time, title, room, instructions in n.rows or []:
-                body += Markup('<p><strong>%s · %s</strong><br/>%s · %s<br/>Consignes · %s</p>') % (day, time, title, room, instructions)
-            if not n.rows:
-                body += Markup('<p>Vous n’avez plus de surveillance prévue pour cette session.</p>')
-            if n.simulation:
-                n.content = body + Markup('<p>Simulation sans envoi. Le bouton « Télécharger le PDF » permet de consulter cette version.</p>')
-            else:
-                n.content = body + Markup('<p>Retrouvez votre PDF en pièce jointe du courriel et dans Odoo, rubrique Mes surveillances, si vous disposez d’un compte associé.</p>')
+        self.check_access('read')
+        for notice in self:
+            # Le journal conserve le corps réellement envoyé, y compris pour les anciennes versions.
+            mail = notice.sudo().mail_id
+            if mail:
+                notice.content = mail.body_html
+                continue
+            previous = self.search([
+                ('session_id', '=', notice.session_id.id), ('staff_id', '=', notice.staff_id.id),
+                ('id', '<', notice.id),
+            ], limit=1)
+            notice.content = notice._render_content(previous)
+
+    def _render_content(self, previous):
+        self.ensure_one()
+        rows = self.rows or []
+        _, heading, accent, tint = notice_style(rows, previous)
+        # Styles intégrés pour les clients de messagerie qui ignorent les feuilles de style.
+        body = Markup(
+            '<div lang="fr" style="max-width:640px;font:15px/1.5 Arial,sans-serif;color:#17324b;overflow-wrap:anywhere">'
+            '<div style="border-left:5px solid %s;background-color:%s;color:%s;padding:16px 20px">'
+            '<div style="font-size:11px;font-weight:bold;letter-spacing:1.4px">SERVICE DES EXAMENS</div>'
+            '<div style="font-size:22px;line-height:1.3;font-weight:bold;margin:5px 0">%s</div>'
+            '<div style="font-size:14px">%s</div></div>'
+            '<p style="margin:20px 0 10px">Bonjour %s,</p>'
+        ) % (accent, tint, accent, heading, self.session_name, self.recipient)
+        if not rows:
+            body += Markup('<p>Vous n’avez plus de surveillance prévue pour cette session.</p>')
+        else:
+            if previous and previous.rows:
+                # Ne pas inclure les anciennes affectations lors d'un changement de destinataire.
+                changes = []
+                if (self.email, self.user_id) == (previous.email, previous.user_id):
+                    changes = describe_changes(previous.rows, rows)
+                if changes:
+                    body += Markup('<div style="color:%s;margin:12px 0">%s</div>') % (
+                        accent, Markup('<br/>').join(changes))
+                body += Markup('<p>Ce planning remplace la version précédente.</p>')
+            body += Markup('<p style="margin:14px 0 4px"><strong>Vos surveillances</strong> · Heure de Casablanca</p>')
+            for day, time, title, room, instructions in rows:
+                body += Markup(
+                    '<div style="border-top:1px solid #d7e1ea;padding:12px 0">'
+                    '<strong style="color:%s">%s · %s</strong><br/>'
+                    '<strong>%s</strong> · %s'
+                ) % (accent, day, time, title, room)
+                if instructions and instructions != '—':
+                    body += Markup('<br/><span style="color:#455d71">Consignes · %s</span>') % (
+                        Markup('<br/>').join(instructions.splitlines()),)
+                body += Markup('</div>')
+        if self.simulation:
+            footer = "Simulation sans envoi. Consultez cette version avec le bouton « Télécharger le PDF »."
+        elif rows:
+            footer = "Votre planning est joint au format PDF. Si vous avez un compte Odoo associé, consultez aussi la rubrique « Mes surveillances »."
+        else:
+            footer = "Le PDF joint confirme cette annulation et remplace votre précédente convocation."
+        return body + Markup(
+            '<div style="border-top:1px solid #d7e1ea;padding-top:12px;font-size:13px;color:#52667a">%s</div></div>'
+        ) % footer
 
     def _pdf(self):
         self.ensure_one()
@@ -200,16 +279,17 @@ class Notice(models.Model):
         self.ensure_one()
         return {'type': 'ir.actions.act_url', 'url': f'/exam/notice/{self.id}/pdf', 'target': 'download'}
 
-    def _queue(self):
+    def _queue(self, previous):
         self.ensure_one()
+        body = self._render_content(previous)
         attachment = self.env['ir.attachment'].create(dict(name='Surveillances.pdf', raw=self._pdf(),
             mimetype='application/pdf', res_model=self._name, res_id=self.id))
-        self.mail_id = self.env['mail.mail'].create(dict(subject=self.name, body_html=self.content,
+        self.mail_id = self.env['mail.mail'].create(dict(subject=self.name, body_html=body,
             email_to=self.email, auto_delete=False, attachment_ids=[Command.link(attachment.id)]))
         if self.user_id.active:
             partner = self.user_id.partner_id
             message = self.env['mail.message'].create(dict(message_type='user_notification',
-                subject=self.name, body=self.content, partner_ids=[Command.link(partner.id)]))
+                subject=self.name, body=body, partner_ids=[Command.link(partner.id)]))
             self.env['mail.thread']._notify_thread_by_inbox(message, [
                 {'id': partner.id, 'uid': self.user_id.id, 'notif': 'inbox'}])
             self.internal = True

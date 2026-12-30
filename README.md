@@ -27,4 +27,4 @@ La session fictive de janvier 2027 comprend dix épreuves pour quatre groupes. P
 | [Interface](exam_management/static/src/) | Tableau de bord OWL et styles |
 | [Vues](exam_management/views/) | Formulaires, listes, calendrier et menus |
 | [Sécurité](exam_management/security/) | Groupes et droits d’accès |
-| [Tests](exam_management/tests/test_exam.py) | 12 tests automatisés sous Odoo |
+| [Tests](exam_management/tests/test_exam.py) | 14 tests automatisés sous Odoo |

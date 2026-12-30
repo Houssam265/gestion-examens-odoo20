@@ -202,6 +202,59 @@ class TestExams(TransactionCase):
         self.assertNotIn('Autre épreuve', update.content)
         self.assertFalse(update.mail_id)
 
+    def test_coloured_mail_and_cancellation(self):
+        self.s.simulation = False
+        person = self.people[0]
+
+        def publish():
+            self.s.action_validate()
+            self.s.action_publish()
+            return self.s.notice_ids.filtered(lambda n: n.staff_id == person).sorted('id')[-1]
+
+        with patch.object(type(self.env['mail.mail']), 'send_after_commit', autospec=True):
+            initial = publish()
+            self.assertIn('Convocation de surveillance', initial.mail_id.body_html)
+            self.assertIn('#eff6ff', initial.mail_id.body_html)
+            self.s.action_reopen()
+            self.line.room_id = self.rooms[1]
+            self.paper.instructions = 'Utiliser la porte <b>nord</b> & vérifier les cartes.'
+            change = publish()
+            self.assertIn('#fff4e5', change.mail_id.body_html)
+            self.assertIn('QAA · A → QAB · B', change.mail_id.body_html)
+            self.assertIn('&lt;b&gt;nord&lt;/b&gt;', change.mail_id.body_html)
+            self.s.action_reopen()
+            self.line.staff_ids = self.people[1]
+            cancelled = publish()
+            self.assertEqual(cancelled.mail_id.subject, 'Annulation de surveillance · QA')
+            self.assertIn('#fff1f2', cancelled.mail_id.body_html)
+            self.assertIn('Vous n’avez plus de surveillance', cancelled.content)
+            self.assertNotIn('Vos surveillances', cancelled.content)
+            self.assertTrue(cancelled.mail_id.attachment_ids)
+            self.s.action_reopen()
+            self.line.staff_ids = person
+            restored = publish()
+            self.assertIn('Nouvelle convocation', restored.mail_id.body_html)
+            self.assertIn('#eff6ff', restored.mail_id.body_html)
+            self.assertIn('#fff1f2', cancelled.content)
+
+    def test_partial_removal_is_an_update(self):
+        self.people[0].daily_limit = 2
+        second = self.other(self.slots[3])
+        line = self.assign(second, self.rooms[1], self.people[0])
+        self.s.action_validate()
+        self.s.action_publish()
+        initial = self.s.notice_ids
+        self.s.action_reopen()
+        line.staff_ids = self.people[1]
+        self.s.action_validate()
+        self.s.action_publish()
+        change = (self.s.notice_ids - initial).filtered(lambda n: n.staff_id == self.people[0])
+        self.assertIn('Retrait · Autre épreuve', change.content)
+        self.assertIn('Épreuve QA', change.content)
+        self.assertIn('#fff4e5', change.content)
+        self.assertNotIn('Annulation de surveillance', change.content)
+        self.assertFalse(change.mail_id)
+
     def test_balance_and_manual_preservation(self):
         other = self.other(self.slots[3])
         previous = self.line.staff_ids

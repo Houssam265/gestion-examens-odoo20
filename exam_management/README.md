@@ -40,6 +40,16 @@ Configurer les droits dans la fiche utilisateur Odoo. Les permissions de lecture
 
 Après confirmation de **Diffuser**, Odoo tente l’envoi dès que la diffusion est enregistrée en base, sans attendre la tâche planifiée de messagerie. Seuls les courriels de cette diffusion sont traités. Chaque destinataire reçoit son propre PDF. Une correction déclenche uniquement les envois nécessaires.
 
+Le titre et la couleur de l’encadré indiquent ce qui change pour chaque intervenant.
+
+| Encadré | Quand apparaît-il ? |
+| --- | --- |
+| Bleu · Convocation | Première affectation ou nouvelle convocation après une annulation. |
+| Orange · Modification du planning | Il reste au moins une surveillance. Le courriel détaille les changements de salle, de date ou d’horaire et les missions ajoutées ou retirées. |
+| Rouge · Annulation de surveillance | La dernière surveillance de la session a été retirée. Le courriel et le PDF confirment cette annulation. |
+
+Pour consulter un courriel déjà produit, ouvrir sa ligne dans **Journal de diffusion**. Le contenu conservé reste celui de la diffusion d’origine.
+
 Le journal indique **Envoyé** quand le serveur sortant accepte le courriel. La réception et la lecture dépendent ensuite de la messagerie du destinataire. En cas d’échec, vérifier l’adresse et la configuration du serveur sortant. Un compte Odoo interne actif renseigné sur la fiche reçoit aussi une notification dans sa boîte Odoo. Les adresses en `example.invalid` servent uniquement à la démonstration.
 
 ## Conception et limites
@@ -53,4 +63,4 @@ Le journal indique **Envoyé** quand le serveur sortant accepte le courriel. La 
 
 ## Tests
 
-Dans une base de test dédiée, lancer `odoo-bin -c odoo.conf -d BASE_TEST -i exam_management --test-tags /exam_management --stop-after-init`. Remplacer `-i` par `-u` si le module est déjà installé. Les 12 tests couvrent notamment les conflits entre sessions, les créneaux consécutifs, la conservation des affectations manuelles et les notifications ciblées. Ils vérifient aussi les chevauchements, les capacités, les indisponibilités, les repos, les plafonds, la répartition automatique, les horaires, les droits, la file de courriels, les PDF et les corrections.
+Dans une base de test dédiée, lancer `odoo-bin -c odoo.conf -d BASE_TEST -i exam_management --test-tags /exam_management --stop-after-init`. Remplacer `-i` par `-u` si le module est déjà installé. Les 14 tests couvrent les conflits entre sessions, les créneaux consécutifs, la conservation des affectations manuelles et les notifications ciblées. Ils vérifient aussi les chevauchements, les capacités, les indisponibilités, les repos, les plafonds, la répartition automatique, les horaires, les droits, les PDF, le contenu des courriels et la distinction entre retrait partiel et annulation complète.
