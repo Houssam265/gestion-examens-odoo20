@@ -38,7 +38,9 @@ Configurer les droits dans la fiche utilisateur Odoo. Les permissions de lecture
 
 ## Notifications
 
-La diffusion réelle met en file un courriel privé avec un PDF joint par destinataire. Odoo assure l’envoi via le serveur sortant et la tâche planifiée de messagerie de la base. Vérifier leur configuration avec l’administrateur de l’établissement avant usage réel. Le journal reflète le statut de la file, sans attestation de lecture. Un compte Odoo interne actif renseigné sur la fiche reçoit aussi une notification dans sa boîte Odoo. Les adresses en `example.invalid` servent uniquement à la démonstration.
+Après confirmation de **Diffuser**, Odoo tente l’envoi dès que la diffusion est enregistrée en base, sans attendre la tâche planifiée de messagerie. Seuls les courriels de cette diffusion sont traités. Chaque destinataire reçoit son propre PDF. Une correction déclenche uniquement les envois nécessaires.
+
+Le journal indique **Envoyé** quand le serveur sortant accepte le courriel. La réception et la lecture dépendent ensuite de la messagerie du destinataire. En cas d’échec, vérifier l’adresse et la configuration du serveur sortant. Un compte Odoo interne actif renseigné sur la fiche reçoit aussi une notification dans sa boîte Odoo. Les adresses en `example.invalid` servent uniquement à la démonstration.
 
 ## Conception et limites
 

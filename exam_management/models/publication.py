@@ -93,6 +93,7 @@ class Publication(models.Model):
         for notice in self.notice_ids.sorted('id'):
             latest[notice.staff_id.id] = notice
         count = 0
+        mail_ids = []
         for person in self.paper_ids.line_ids.staff_ids | self.notice_ids.staff_id:
             previous = latest.get(person.id)
             rows = self._rows(person)
@@ -108,7 +109,11 @@ class Publication(models.Model):
             })
             if not self.simulation:
                 notice._queue()
+                mail_ids.append(notice.mail_id.id)
             count += 1
+        # Attendre la confirmation en base, sans attendre le traitement horaire.
+        if mail_ids:
+            self.env['mail.mail'].sudo().browse(mail_ids).send_after_commit()
         return count
 
     def action_pdf(self):

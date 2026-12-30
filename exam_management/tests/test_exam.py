@@ -1,4 +1,6 @@
 from datetime import timedelta
+from unittest.mock import patch
+
 from odoo import Command
 from odoo.exceptions import AccessError, ValidationError, UserError
 from odoo.tests.common import TransactionCase, new_test_user
@@ -135,8 +137,14 @@ class TestExams(TransactionCase):
         self.people[0].user_id = reader
         self.s.simulation = False
         self.s.action_validate()
-        self.s.action_publish()
-        notice = self.s.notice_ids
+        with patch.object(type(self.env['mail.mail']), 'send_after_commit', autospec=True) as dispatch:
+            self.s.action_publish()
+            notice = self.s.notice_ids
+            dispatch.assert_called_once_with(notice.mail_id)
+            self.s.action_reopen()
+            self.s.action_validate()
+            self.s.action_publish()
+            dispatch.assert_called_once_with(notice.mail_id)
         self.assertEqual(notice.mail_id.state, 'outgoing')
         self.assertEqual(notice.mail_id.email_to, self.people[0].email)
         self.assertTrue(notice.mail_id.attachment_ids)
